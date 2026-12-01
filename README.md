@@ -1,3 +1,6 @@
+> [!CAUTION]
+> **LEGACY GUIDE — DO NOT FOLLOW THESE COMMANDS AS-IS.** This original walkthrough uses `n8n:latest`, sets the wrong timezone (`Asia/Kolkata`), and does not generate/manage an explicit encryption key. Use the safer pinned bootstrap in [SAFE-DEPLOYMENT.md](SAFE-DEPLOYMENT.md) and [cloud-init.yaml](cloud-init.yaml) instead. The editor is kept private on localhost until HTTPS/private access is configured.
+
 # Self-Hosting n8n on Oracle Cloud Free Tier
 
 **Docker + Nginx + HTTPS + Free Domain**
