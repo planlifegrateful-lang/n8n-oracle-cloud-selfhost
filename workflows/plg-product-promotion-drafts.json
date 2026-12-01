@@ -1,0 +1,120 @@
+{
+  "name": "PLG - Product Promotion Draft Builder (DRAFT ONLY)",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "plg-product-manual",
+      "name": "Start Product Draft",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -420,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "product-name",
+              "name": "product_name",
+              "value": "REPLACE WITH PRODUCT NAME",
+              "type": "string"
+            },
+            {
+              "id": "product-url",
+              "name": "product_url",
+              "value": "REPLACE WITH VERIFIED CHECKOUT URL",
+              "type": "string"
+            },
+            {
+              "id": "product-benefit",
+              "name": "product_benefit",
+              "value": "Describe the real, specific benefit the buyer receives.",
+              "type": "string"
+            },
+            {
+              "id": "price",
+              "name": "price",
+              "value": "VERIFY CURRENT PRICE BEFORE USE",
+              "type": "string"
+            },
+            {
+              "id": "audience",
+              "name": "audience",
+              "value": "People who want a practical planning tool",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "plg-product-input",
+      "name": "Edit Product Details Here",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -180,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const p=$input.first().json;\nconst missing=[];\nfor (const k of ['product_name','product_url','product_benefit','price','audience']) if (!p[k] || String(p[k]).startsWith('REPLACE') || String(p[k]).startsWith('VERIFY')) missing.push(k);\nconst name=p.product_name;\nconst benefit=p.product_benefit;\nconst caption=`Need a simpler way to stay organized? ${name} is designed for ${p.audience.toLowerCase()}. ${benefit} Review the details and current price before deciding: ${p.product_url}`;\nconst video=`HOOK: Feeling like too much is scattered across your week?\\n\\nSHOW: A clean, faceless screen recording or page-by-page product preview.\\n\\nVOICE/TEXT: ${name} is a practical tool for ${p.audience.toLowerCase()}. ${benefit}\\n\\nCTA: See the product details here: ${p.product_url}`;\nreturn [{json:{brand:'Plan Life Grateful',product_name:name,product_url:p.product_url,price_to_verify:p.price,caption_draft:caption,faceless_video_script_draft:video,hashtags:'#PlanLifeGrateful #PlanningTools #DigitalPlanner',status:'DRAFT_ONLY',approval_required:true,publishing_enabled:false,missing_or_unverified_fields:missing,review_note:'Verify checkout URL, live product file, current price, product claims, usage rights, and any affiliate disclosure. Do not publish while missing_or_unverified_fields is non-empty.'}}];"
+      },
+      "id": "plg-product-code",
+      "name": "Generate Promo Drafts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        100,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Start Product Draft": {
+      "main": [
+        [
+          {
+            "node": "Edit Product Details Here",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Product Details Here": {
+      "main": [
+        [
+          {
+            "node": "Generate Promo Drafts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Chicago"
+  },
+  "versionId": "plg-product-draft-v1",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "PLG"
+    },
+    {
+      "name": "Draft-only"
+    },
+    {
+      "name": "Product-marketing"
+    }
+  ]
+}
