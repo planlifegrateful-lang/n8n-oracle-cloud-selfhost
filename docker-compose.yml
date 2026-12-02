@@ -1,6 +1,6 @@
 # PLG n8n — Docker Compose (CORRECTED main-branch file)
 # Local copy only — written Dec 2, 2026 from FIXES-NOTES.md. NOT pushed to GitHub.
-# Pinned n8n 2.49.6. Single container, SQLite, localhost-only.
+# Pinned n8n 2.50.6. Single container, SQLite, localhost-only.
 # Auth: first-run owner account (n8n 2.x). Do NOT add N8N_BASIC_AUTH_* vars — they are ignored in 2.x.
 # This is the cloud-server variant of the compose file (https + WEBHOOK_URL).
 # ROUTE NOTE: Oracle is REJECTED as the deployment route (Karim, Dec 2 — $5 + credit card).
@@ -9,7 +9,7 @@
 
 services:
   n8n:
-    image: docker.n8n.io/n8nio/n8n:2.49.6
+    image: docker.n8n.io/n8nio/n8n:2.50.6
     container_name: plg-n8n
     restart: unless-stopped
     ports:

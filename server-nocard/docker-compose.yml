@@ -1,11 +1,11 @@
 # PLG n8n — Docker Compose (no-card home server)
-# Pinned n8n 2.49.6. Single container, SQLite, localhost-only.
+# Pinned n8n 2.50.6. Single container, SQLite, localhost-only.
 # No cloud account, no credit card, no domain needed.
 # Usage: copy .env.example to .env, fill it in, then:  docker compose up -d
 
 services:
   n8n:
-    image: docker.n8n.io/n8nio/n8n:2.49.6
+    image: docker.n8n.io/n8nio/n8n:2.50.6
     container_name: plg-n8n
     restart: unless-stopped
     ports:
