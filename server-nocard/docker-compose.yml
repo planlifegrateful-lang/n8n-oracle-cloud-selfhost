@@ -1,0 +1,53 @@
+# PLG n8n — Docker Compose (no-card home server)
+# Pinned n8n 2.49.6. Single container, SQLite, localhost-only.
+# No cloud account, no credit card, no domain needed.
+# Usage: copy .env.example to .env, fill it in, then:  docker compose up -d
+
+services:
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:2.49.6
+    container_name: plg-n8n
+    restart: unless-stopped
+    ports:
+      # Localhost-only: n8n is reachable on this computer only.
+      # Remote access goes through the cloudflared tunnel (profile "tunnel"), never a forwarded port.
+      - "127.0.0.1:5678:5678"
+    environment:
+      # Encryption key for credentials. REQUIRED — generate once, keep it safe, never change it
+      # (changing it locks every saved credential). See .env.example for how to generate one.
+      - N8N_ENCRYPTION_KEY=${N8N_ENCRYPTION_KEY}
+      - N8N_HOST=${N8N_HOST:-localhost}
+      - N8N_PORT=5678
+      # http for local-only use. Set to https AND set WEBHOOK_URL when the tunnel is running.
+      - N8N_PROTOCOL=${N8N_PROTOCOL:-http}
+      # Public URL of this instance. Leave empty for local-only use.
+      # When the tunnel runs, set this to the tunnel URL (https://...trycloudflare.com).
+      - WEBHOOK_URL=${WEBHOOK_URL:-}
+      - GENERIC_TIMEZONE=America/Chicago
+      - TZ=America/Chicago
+      - N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=true
+      # Keep 7 days of execution history, then prune (keeps the database small).
+      - EXECUTIONS_DATA_PRUNE=true
+      - EXECUTIONS_DATA_MAX_AGE=168
+      - N8N_PROXY_HOPS=1
+    volumes:
+      # Named volume: workflows, credentials and settings survive restarts and upgrades.
+      - plg_n8n_data:/home/node/.n8n
+
+  # Optional: Cloudflare Quick Tunnel — public HTTPS URL for this n8n, no account, no card.
+  # Start it with:  docker compose --profile tunnel up -d
+  # Read the URL with:  docker compose logs cloudflared
+  # WARNING: the URL changes every time the tunnel restarts. It is for YOUR remote
+  # access (e.g. from your phone), NOT a stable webhook address. See cloudflare-tunnel.md.
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: plg-cloudflared
+    restart: unless-stopped
+    profiles:
+      - tunnel
+    command: tunnel --no-autoupdate --url http://n8n:5678
+    depends_on:
+      - n8n
+
+volumes:
+  plg_n8n_data:

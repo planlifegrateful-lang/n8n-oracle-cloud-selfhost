@@ -1,28 +1,41 @@
+# PLG n8n — Docker Compose (CORRECTED main-branch file)
+# Local copy only — written Dec 2, 2026 from FIXES-NOTES.md. NOT pushed to GitHub.
+# Pinned n8n 2.49.6. Single container, SQLite, localhost-only.
+# Auth: first-run owner account (n8n 2.x). Do NOT add N8N_BASIC_AUTH_* vars — they are ignored in 2.x.
+# This is the cloud-server variant of the compose file (https + WEBHOOK_URL).
+# ROUTE NOTE: Oracle is REJECTED as the deployment route (Karim, Dec 2 — $5 + credit card).
+# The live server route is the no-card package (server-nocard/ — n8n on his own computer).
+# Usage: copy .env.example to .env, fill it in, then:  docker compose up -d
+
 services:
   n8n:
-    image: docker.n8n.io/n8nio/n8n:latest
+    image: docker.n8n.io/n8nio/n8n:2.49.6
     container_name: plg-n8n
     restart: unless-stopped
     ports:
-      # Keep n8n private; expose it only through a HTTPS reverse proxy.
+      # Localhost-only: n8n is reachable on this computer only.
+      # Remote access goes through Nginx + HTTPS, never a forwarded 5678.
       - "127.0.0.1:5678:5678"
     environment:
-      N8N_HOST: ${N8N_HOST}
-      N8N_PORT: 5678
-      N8N_PROTOCOL: https
-      WEBHOOK_URL: https://${N8N_HOST}/
-      N8N_PROXY_HOPS: 1
-      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY}
-      GENERIC_TIMEZONE: America/Chicago
-      TZ: America/Chicago
-      NODE_ENV: production
-      N8N_DIAGNOSTICS_ENABLED: "false"
-      N8N_VERSION_NOTIFICATIONS_ENABLED: "false"
-      EXECUTIONS_DATA_PRUNE: "true"
-      EXECUTIONS_DATA_MAX_AGE: 168
+      # Encryption key for credentials. REQUIRED — generate once on the server, keep it safe,
+      # never change it (changing it locks every saved credential).
+      # Generate with:  openssl rand -hex 32
+      - N8N_ENCRYPTION_KEY=${N8N_ENCRYPTION_KEY}
+      - N8N_HOST=${N8N_HOST:-localhost}
+      - N8N_PORT=5678
+      # https behind Nginx + Let's Encrypt. WEBHOOK_URL must match the public host name.
+      - N8N_PROTOCOL=${N8N_PROTOCOL:-https}
+      - WEBHOOK_URL=${WEBHOOK_URL:-}
+      - GENERIC_TIMEZONE=America/Chicago
+      - TZ=America/Chicago
+      - N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=true
+      # Keep 7 days of execution history, then prune (keeps the database small).
+      - EXECUTIONS_DATA_PRUNE=true
+      - EXECUTIONS_DATA_MAX_AGE=168
+      - N8N_PROXY_HOPS=1
     volumes:
-      - n8n_data:/home/node/.n8n
+      # Named volume: workflows, credentials and settings survive restarts and upgrades.
+      - plg_n8n_data:/home/node/.n8n
 
 volumes:
-  n8n_data:
-    name: plg_n8n_data
+  plg_n8n_data:

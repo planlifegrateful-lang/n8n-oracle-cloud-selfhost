@@ -11,7 +11,7 @@ This guide walks through deploying **n8n** on an Oracle Cloud Free Tier instance
 
 ## Prerequisites
 
-* Oracle Cloud Free Tier VM (Ubuntu)
+* Oracle Cloud Free Tier VM (Ubuntu) — Always Free eligible shape: **VM.Standard.E2.1.Micro** (pick it at instance creation time; do not guess)
 * Cloudflare Account
 * SSH key access
 * A domain name (free or paid)
@@ -64,16 +64,12 @@ docker --version
 
 ---
 
-## 5. Prepare n8n Data Directory
+## 5. Prepare n8n Data (named volume — no host directory)
 
-```bash
-sudo mkdir -p /opt/n8n/data
-sudo chown -R 1000:1000 /opt/n8n
-sudo chmod -R 755 /opt/n8n
-ls -ld /opt/n8n /opt/n8n/data
-```
-
-Permissions should match exactly.
+No host data directory is needed. The named volume `plg_n8n_data` is created by Docker Compose.
+Do NOT create `/opt/n8n/data` or set ownership/permissions on it. (If a host directory exists
+from an earlier attempt, leave it alone — the container does not use it.) The backup routine
+in Notes points at the named volume, not at a host directory.
 
 ---
 
@@ -89,33 +85,46 @@ nslookup <your-domain-name>
 
 ---
 
-## 7. Run n8n Docker Container
+## 7. Start n8n with Compose (corrected — replaces the bare `docker run` command)
+
+The bare run command is gone. One compose-based start closes the old inconsistencies at once:
+protocol is `https`, timezone is `America/Chicago`, data lives in the named volume
+`plg_n8n_data`, and the encryption key comes from the env file.
 
 ```bash
-docker run -d \
-  --name n8n \
-  --restart unless-stopped \
-  -p 127.0.0.1:5678:5678 \
-  -e N8N_HOST=<your-domain-name> \
-  -e N8N_PORT=5678 \
-  -e N8N_PROTOCOL=http \
-  -e WEBHOOK_URL=https://<your-domain-name>/ \
-  -e GENERIC_TIMEZONE=Asia/Kolkata \
-  -e NODE_ENV=production \
-  -e N8N_DIAGNOSTICS_ENABLED=false \
-  -e N8N_VERSION_NOTIFICATIONS_ENABLED=false \
-  -e EXECUTIONS_DATA_PRUNE=true \
-  -e EXECUTIONS_DATA_MAX_AGE=168 \
-  -v /opt/n8n/data:/home/node/.n8n \
-  n8nio/n8n:latest
+# 1. Copy the env template and fill it in
+cp .env.example .env
+
+# 2. In .env, set the host name and generate the encryption key ON THE SERVER:
+#    openssl rand -hex 32
+#    Put the output in N8N_ENCRYPTION_KEY. Never reuse a key from another install,
+#    and never change it afterwards (changing it locks every saved credential).
+
+# 3. Start with Compose
+docker compose up -d
 ```
 
 Wait ~20 seconds (on small instances), then verify:
 
 ```bash
-docker ps
-curl http://127.0.0.1:5678
+docker ps            # plg-n8n must show as running
+curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:5678/   # expect 200
 ```
+
+### First login — create the owner account (auth)
+
+On first login n8n asks you to create the **owner account**. That account is the authentication
+mechanism in n8n 2.x — create it before doing anything else. Do NOT add basic-auth settings;
+`N8N_BASIC_AUTH_*` variables are ignored in n8n 2.x.
+
+---
+
+## 7a. Open Ports 80/443 in the Cloud Security List (before Nginx)
+
+The old guide only said to *remove* port 5678 (step 14) and only opened the ports on the host
+itself. Neither reaches the cloud-level firewall. Before the Nginx/HTTPS steps, open ingress
+for ports **80 and 443** on the instance's security list in the cloud console. Without this,
+Nginx/HTTPS will appear to work locally and fail from the internet.
 
 ---
 
@@ -130,8 +139,13 @@ sudo systemctl status nginx
 
 ### Firewall Rules
 
+Enable the firewall in the right order — allow SSH first so enabling it cannot lock you out:
+
 ```bash
-sudo ufw allow 'Nginx Full'
+sudo ufw allow ssh          # FIRST — so enabling the firewall cannot lock you out
+sudo ufw enable
+sudo ufw allow 80/tcp
+sudo ufw allow 443/tcp
 sudo ufw reload
 ```
 
@@ -293,7 +307,13 @@ The video follows the same flow and commands documented in this repository and m
 ## Notes
 
 * Oracle Free Tier resources are limited; avoid heavy workloads
-* Regularly back up `/opt/n8n/data`
+* Back up on a schedule (a backup that has never been restore-tested is not a backup):
+  * Weekly: back up the named volume `plg_n8n_data` plus the `.env` file to the Drive
+    weekly-backup folder (`PlanLifeGrateful / Weekly-Backups / YYYY-MM-DD`).
+  * Monthly restore test: restore the volume backup to a throwaway container and confirm
+    n8n starts and the workflows list. Record the test date; a backup with no test date is
+    treated as untested.
+  * Before any upgrade: back up first, then upgrade, then verify the workflows still run.
 * Monitor memory usage on small instances
 
 ---
