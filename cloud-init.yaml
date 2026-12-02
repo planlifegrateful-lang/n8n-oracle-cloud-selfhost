@@ -1,0 +1,43 @@
+#cloud-config
+# PLG n8n bootstrap. Paste this entire file into the Oracle Ubuntu instance's
+# "cloud-init / user data" field. It installs n8n but binds the UI to localhost
+# until HTTPS/private access is configured. No credentials are embedded.
+package_update: true
+package_upgrade: true
+packages:
+  - docker.io
+  - docker-compose-v2
+  - openssl
+write_files:
+  - path: /opt/n8n/docker-compose.yml
+    owner: root:root
+    permissions: '0644'
+    content: |
+      services:
+        n8n:
+          image: n8nio/n8n:2.49.6
+          container_name: n8n
+          restart: unless-stopped
+          ports:
+            - "127.0.0.1:5678:5678"
+          env_file:
+            - .env
+          environment:
+            - N8N_HOST=localhost
+            - N8N_PORT=5678
+            - N8N_PROTOCOL=http
+            - N8N_SECURE_COOKIE=false
+            - GENERIC_TIMEZONE=America/Chicago
+            - TZ=America/Chicago
+            - NODE_ENV=production
+            - N8N_DIAGNOSTICS_ENABLED=false
+            - N8N_VERSION_NOTIFICATIONS_ENABLED=true
+            - EXECUTIONS_DATA_PRUNE=true
+            - EXECUTIONS_DATA_MAX_AGE=168
+          volumes:
+            - n8n_data:/home/node/.n8n
+      volumes:
+        n8n_data:
+runcmd:
+  - [systemctl, enable, --now, docker]
+  - [bash, -lc, "umask 077; cd /opt/n8n; printf 'N8N_ENCRYPTION_KEY=%s\\n' \"$(openssl rand -hex 32)\" > .env; docker compose up -d"]

@@ -1,0 +1,93 @@
+{
+  "name": "PLG - Daily Faceless Content Draft Factory (DRAFT ONLY)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9 * * *"
+            }
+          ]
+        }
+      },
+      "id": "plg-daily-schedule",
+      "name": "Daily 9 AM Central",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -440,
+        0
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "plg-manual-trigger",
+      "name": "Run Draft Factory Now",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -440,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const ideas = [\n  {pillar:'Planning', topic:'One small plan that makes tomorrow easier', hook:'Tomorrow gets lighter when you plan one thing today.', points:['Choose the one task that matters most.','Give it a realistic time slot.','Prepare what you need before you stop for the day.'], cta:'Save this and make your next day easier.'},\n  {pillar:'Gratitude', topic:'A practical gratitude reset', hook:'You do not need a perfect day to find one thing worth being grateful for.', points:['Pause and name one blessing.','Write one thing you can act on.','Carry gratitude into the next decision.'], cta:'Share one thing you are grateful for today.'},\n  {pillar:'Productivity', topic:'The 15-minute reset', hook:'If the whole list feels heavy, give the next 15 minutes a job.', points:['Clear one small area.','Finish one task.','Write the next action before switching.'], cta:'Try the 15-minute reset today.'},\n  {pillar:'Family & Home', topic:'A simpler weekly home plan', hook:'A little planning can take pressure off the whole household.', points:['Choose a few meals.','Check what is already in the kitchen.','Write the three most important home tasks.'], cta:'Save this for your next weekly reset.'},\n  {pillar:'Faith & Character', topic:'Plan with effort and trust Allah', hook:'Make a sincere plan, take the next right step, and trust Allah with what is beyond your control.', points:['Set a clear and honest intention.','Do the work within your ability.','Practice patience and gratitude with the outcome.'], cta:'Take one beneficial step today.'}\n];\nconst day = Math.floor(Date.now()/86400000);\nconst idea = ideas[day % ideas.length];\nconst date = new Date().toISOString().slice(0,10);\nconst script = `${idea.hook}\\n\\n${idea.points.map((p,i)=>`${i+1}. ${p}`).join('\\n')}\\n\\n${idea.cta}`;\nconst caption = `${idea.hook} ${idea.cta}`;\nreturn [{json:{brand:'Plan Life Grateful',date,content_pillar:idea.pillar,topic:idea.topic,hook:idea.hook,faceless_video_script:script,caption,hashtags:'#PlanLifeGrateful #PlanWithPurpose #DailyPlanning #Gratitude',format:'Vertical video 9:16; stock footage or simple text-led visuals; no face or user voice required.',status:'DRAFT_ONLY',approval_required:true,publishing_enabled:false,review_note:'Check every factual or faith-related statement and any product claim before use. Add affiliate/ad disclosure when relevant.'}}];"
+      },
+      "id": "plg-draft-code",
+      "name": "Create Today's Draft",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -120,
+        80
+      ]
+    }
+  ],
+  "connections": {
+    "Daily 9 AM Central": {
+      "main": [
+        [
+          {
+            "node": "Create Today's Draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Draft Factory Now": {
+      "main": [
+        [
+          {
+            "node": "Create Today's Draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Chicago"
+  },
+  "versionId": "plg-daily-draft-v1",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "PLG"
+    },
+    {
+      "name": "Draft-only"
+    },
+    {
+      "name": "Faceless-content"
+    }
+  ]
+}
